@@ -206,7 +206,7 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
       <div class="section">
         <div class="section-title">Categorías</div><div id="m-categorias"></div>
         <div class="section-title">Alertas</div><div id="m-alertas"></div>
-        <div class="section-title">Cuadros <button class="btn-add" onclick="abrirModalCuadro()">+ Nuevo</button></div>
+        <div class="section-title"><span>Cuadros <span id="m-cuadros-count" style="color:var(--text2);font-weight:400"></span></span><button class="btn-add" onclick="abrirModalCuadro()">+ Nuevo</button></div>
         <div id="m-cuadros"></div>
       </div>
     </div>
@@ -223,6 +223,7 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
       </div>
       <div class="section">
         <div class="form-group" style="margin-bottom:8px"><input class="form-input" type="search" placeholder="Buscar caravana..." id="m-search" oninput="mRenderAnimales()"></div>
+        <button class="btn btn-secondary" style="margin-top:0;margin-bottom:10px;font-size:13px;padding:10px" onclick="abrirModalAsignarCuadro()">Mover animales entre cuadros</button>
         <div id="m-animales-list"><div class="loading">Cargando...</div></div>
       </div>
     </div>
@@ -309,7 +310,7 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
         <div class="d-card" style="margin-bottom:20px"><div class="d-card-title">Animales por categoría</div><div id="d-categorias"><div class="loading">Cargando...</div></div></div>
         <div class="d-grid2">
           <div class="d-card"><div class="d-card-title">Alertas</div><div id="d-alertas"><div class="loading">Cargando...</div></div></div>
-          <div class="d-card"><div class="d-card-title" style="display:flex;justify-content:space-between;align-items:center">Cuadros <button class="btn-add" onclick="abrirModalCuadro()">+ Nuevo</button></div><div id="d-cuadros"><div class="loading">Cargando...</div></div></div>
+          <div class="d-card"><div class="d-card-title" style="display:flex;justify-content:space-between;align-items:center"><span>Cuadros <span id="d-cuadros-count" style="color:var(--text3);font-weight:400;text-transform:none;letter-spacing:0"></span></span><button class="btn-add" onclick="abrirModalCuadro()">+ Nuevo</button></div><div id="d-cuadros"><div class="loading">Cargando...</div></div></div>
         </div>
       </div>
 
@@ -701,13 +702,15 @@ async function loadAll(){
   document.getElementById('d-alertas').innerHTML=ah.replace(/class="alert /g,'class="d-alert ').replace(/class="alert-title"/g,'class="d-alert-title"').replace(/class="alert-sub"/g,'class="d-alert-sub"').replace(/alert-r/g,'d-alert-r').replace(/alert-a/g,'d-alert-a').replace(/alert-b/g,'d-alert-b');
   
   let ch='',dch='';
-  allCuadros.forEach(c=>{
-    const cnt=allAnimales.filter(a=>a.cuadro_id===c.id).length;
-    ch+=`<div class="list-item"><div class="avatar av-c">${c.nombre.charAt(0)}</div><div><div class="item-name">${c.nombre}</div><div class="item-sub">${c.hectareas||'—'} ha</div></div><div class="item-right"><div style="font-size:13px;font-weight:500">${cnt}</div><div class="item-meta">animales</div></div></div>`;
-    dch+=`<div class="detail-row"><span class="detail-key">${c.nombre}</span><span class="detail-val">${cnt} animales · ${c.hectareas||'—'} ha</span></div>`;
+  const cuadrosConAnimales=allCuadros.map(c=>({...c,cnt:allAnimales.filter(a=>a.cuadro_id===c.id).length})).filter(c=>c.cnt>0).sort((a,b)=>b.cnt-a.cnt);
+  cuadrosConAnimales.forEach(c=>{
+    ch+=`<div class="list-item"><div class="avatar av-c">${c.nombre.charAt(0)}</div><div><div class="item-name">${c.nombre}</div><div class="item-sub">${c.hectareas||'—'} ha</div></div><div class="item-right"><div style="font-size:13px;font-weight:500">${c.cnt}</div><div class="item-meta">animales</div></div></div>`;
+    dch+=`<div class="detail-row"><span class="detail-key">${c.nombre}</span><span class="detail-val">${c.cnt} animales · ${c.hectareas||'—'} ha</span></div>`;
   });
-  document.getElementById('m-cuadros').innerHTML=ch||'<div class="empty">Sin cuadros registrados</div>';
-  document.getElementById('d-cuadros').innerHTML=dch||'<div class="empty">Sin cuadros registrados</div>';
+  document.getElementById('m-cuadros').innerHTML=ch||'<div class="empty">Ningún cuadro con animales</div>';
+  document.getElementById('d-cuadros').innerHTML=dch||'<div class="empty">Ningún cuadro con animales</div>';
+  const mcc=document.getElementById('m-cuadros-count'); if(mcc) mcc.textContent=`(${cuadrosConAnimales.length} de ${allCuadros.length})`;
+  const dcc=document.getElementById('d-cuadros-count'); if(dcc) dcc.textContent=`(${cuadrosConAnimales.length} de ${allCuadros.length})`;
   
   const cats=['ternera','ternero','vaquillona','vaca','novillito','novillo','toro'];
   const catCounts={};
@@ -1189,24 +1192,36 @@ async function guardarEdicionAnimal(id){
 
 function abrirModalAsignarCuadro(){
   openModal(`
-    <div class="modal-title">Asignar animales a cuadro</div>
-    <div class="form-group"><label class="form-label">Cuadro destino</label><select class="form-input" id="mod-cuadro"><option value="">Seleccionar...</option>${allCuadros.map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('')}</select></div>
-    <div class="form-group"><label class="form-label">Filtrar animales</label>
-      <select class="form-input" id="mod-filtro" onchange="filtrarAsignacion()">
-        <option value="todos">Todos sin cuadro</option>
-        <option value="hembras">Hembras sin cuadro</option>
-        <option value="machos">Machos sin cuadro</option>
-        <option value="vaquillonas">Vaquillonas</option>
-        <option value="vacas">Vacas</option>
-        <option value="novillitos">Novillitos</option>
-        <option value="novillos">Novillos</option>
-        <option value="terneros">Terneros/as</option>
-        <option value="todosanimales">Todos los animales</option>
-      </select>
+    <div class="modal-title">Mover animales entre cuadros</div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Cuadro origen</label><select class="form-input" id="mod-origen" onchange="filtrarAsignacion()">
+        <option value="todos">Todos los cuadros</option>
+        <option value="sin">Sin cuadro</option>
+        ${allCuadros.map(c=>{const n=allAnimales.filter(a=>a.cuadro_id===c.id).length;return `<option value="${c.id}">${c.nombre} (${n})</option>`;}).join('')}
+      </select></div>
+      <div class="form-group"><label class="form-label">Categoría</label><select class="form-input" id="mod-filtro" onchange="filtrarAsignacion()">
+        <option value="todos">Todas</option>
+        <option value="hembra">Hembras</option>
+        <option value="macho">Machos</option>
+        <option value="vaca">Vacas</option>
+        <option value="vaquillona">Vaquillonas</option>
+        <option value="ternera">Terneras</option>
+        <option value="ternero">Terneros</option>
+        <option value="novillito">Novillitos</option>
+        <option value="novillo">Novillos</option>
+        <option value="toro">Toros</option>
+      </select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Cuadro destino</label><select class="form-input" id="mod-cuadro"><option value="">Seleccionar destino...</option>${allCuadros.map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('')}</select></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="font-size:12px;color:var(--text2)"><span id="mod-count">0</span> de <span id="mod-total">0</span> seleccionados</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn-add" onclick="toggleTodos(true)">Todos</button>
+        <button class="btn-add" onclick="toggleTodos(false)">Ninguno</button>
+      </div>
     </div>
     <div style="max-height:300px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);padding:10px;margin-bottom:14px" id="mod-lista-animales"></div>
-    <div style="font-size:12px;color:var(--text2);margin-bottom:10px"><span id="mod-count">0</span> animales seleccionados</div>
-    <button class="btn btn-primary" onclick="guardarAsignacion()">Asignar al cuadro</button>
+    <button class="btn btn-primary" onclick="guardarAsignacion()">Mover al cuadro destino</button>
     <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
     <div id="mod-msg" style="margin-top:10px;font-size:13px;text-align:center"></div>
   `);
@@ -1214,18 +1229,23 @@ function abrirModalAsignarCuadro(){
 }
 
 function filtrarAsignacion(){
-  const f=document.getElementById('mod-filtro').value;
+  const origen=document.getElementById('mod-origen').value;
+  const fcat=document.getElementById('mod-filtro').value;
   let l=allAnimales;
-  if(f==='todos')l=l.filter(a=>!a.cuadro_id);
-  else if(f==='hembras')l=l.filter(a=>!a.cuadro_id&&a.sexo==='hembra');
-  else if(f==='machos')l=l.filter(a=>!a.cuadro_id&&a.sexo==='macho');
-  else if(f==='vaquillonas')l=l.filter(a=>calcCategoria(a)==='vaquillona');
-  else if(f==='vacas')l=l.filter(a=>calcCategoria(a)==='vaca');
-  else if(f==='novillitos')l=l.filter(a=>calcCategoria(a)==='novillito');
-  else if(f==='novillos')l=l.filter(a=>calcCategoria(a)==='novillo');
-  else if(f==='terneros')l=l.filter(a=>['ternera','ternero'].includes(calcCategoria(a)));
+  // Filtro por origen
+  if(origen==='sin')l=l.filter(a=>!a.cuadro_id);
+  else if(origen!=='todos')l=l.filter(a=>a.cuadro_id===origen);
+  // Filtro por categoría/sexo
+  if(fcat==='hembra'||fcat==='macho')l=l.filter(a=>a.sexo===fcat);
+  else if(fcat!=='todos')l=l.filter(a=>calcCategoria(a)===fcat);
   const html=l.length?l.map(a=>`<label style="display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer;border-bottom:1px solid var(--border)"><input type="checkbox" class="asign-check" value="${a.id}" onchange="actualizarCount()"><span class="mono" style="font-size:12px">${a.caravana_senasa}</span><span style="font-size:11px;color:var(--text2);margin-left:auto">${calcCategoria(a)} · ${a.cuadros?.nombre||'sin cuadro'}</span></label>`).join(''):'<div class="empty">Sin animales en este filtro</div>';
   document.getElementById('mod-lista-animales').innerHTML=html;
+  document.getElementById('mod-total').textContent=l.length;
+  actualizarCount();
+}
+
+function toggleTodos(estado){
+  document.querySelectorAll('.asign-check').forEach(c=>c.checked=estado);
   actualizarCount();
 }
 
