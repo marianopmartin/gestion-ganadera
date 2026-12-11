@@ -206,6 +206,8 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
       <div class="section">
         <div class="section-title">Categorías</div><div id="m-categorias"></div>
         <div class="section-title">Alertas</div><div id="m-alertas"></div>
+        <div class="section-title"><span>Observaciones</span><button class="btn-add" onclick="abrirModalNota()">+ Nueva</button></div>
+        <div id="m-notas"></div>
         <div class="section-title"><span>Cuadros <span id="m-cuadros-count" style="color:var(--text2);font-weight:400"></span></span><button class="btn-add" onclick="abrirModalCuadro()">+ Nuevo</button></div>
         <div id="m-cuadros"></div>
       </div>
@@ -253,11 +255,12 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
     <div id="m-screen-nuevo-animal" class="screen">
       <div class="section" style="padding-top:16px">
         <div class="form-group"><label class="form-label">Caravana SENASA</label><input class="form-input" type="text" id="m-new-caravana" placeholder="AR000000000" style="font-family:var(--font-mono)"></div>
-        <div class="form-group"><label class="form-label">Sexo</label><select class="form-input" id="m-new-sexo"><option value="">Seleccionar...</option><option value="hembra">Hembra</option><option value="macho">Macho</option></select></div>
+        <div class="form-group"><label class="form-label">Sexo</label><select class="form-input" id="m-new-sexo" onchange="document.getElementById('m-new-toro-group').style.display=this.value==='macho'?'block':'none'"><option value="">Seleccionar...</option><option value="hembra">Hembra</option><option value="macho">Macho</option></select></div>
         <div class="form-group"><label class="form-label">Raza</label><input class="form-input" type="text" id="m-new-raza" placeholder="Angus, Hereford..."></div>
         <div class="form-group"><label class="form-label">Fecha de nacimiento</label><input class="form-input" type="date" id="m-new-fecha"></div>
         <div class="form-group"><label class="form-label">Peso al nacer (kg)</label><input class="form-input" type="number" id="m-new-peso" placeholder="0"></div>
         <div class="form-group"><label class="form-label">Cuadro</label><select class="form-input" id="m-new-cuadro"><option value="">Sin asignar</option></select></div>
+        <div class="form-group" id="m-new-toro-group" style="display:none"><label class="form-label">¿Es toro reproductor?</label><select class="form-input" id="m-new-cat"><option value="">No (novillo por edad)</option><option value="toro">Sí, es toro reproductor</option></select></div>
         <div class="form-group"><label class="form-label">Observaciones</label><textarea class="form-input" id="m-new-observaciones" placeholder="Notas, antecedentes, observaciones..."></textarea></div>
         <button class="btn btn-primary" onclick="guardarAnimal('m')">Guardar animal</button>
         <button class="btn btn-secondary" onclick="mShowScreen('animales')">Cancelar</button>
@@ -311,6 +314,8 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
         <div class="d-grid2">
           <div class="d-card"><div class="d-card-title">Alertas</div><div id="d-alertas"><div class="loading">Cargando...</div></div></div>
           <div class="d-card"><div class="d-card-title" style="display:flex;justify-content:space-between;align-items:center"><span>Cuadros <span id="d-cuadros-count" style="color:var(--text3);font-weight:400;text-transform:none;letter-spacing:0"></span></span><button class="btn-add" onclick="abrirModalCuadro()">+ Nuevo</button></div><div id="d-cuadros"><div class="loading">Cargando...</div></div></div>
+        </div>
+        <div class="d-card" style="margin-top:20px"><div class="d-card-title" style="display:flex;justify-content:space-between;align-items:center"><span>Observaciones generales</span><button class="btn-add" onclick="abrirModalNota()">+ Nueva nota</button></div><div id="d-notas"><div class="loading">Cargando...</div></div>
         </div>
       </div>
 
@@ -402,7 +407,7 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
             <div class="d-card-title">Datos del animal</div>
             <div class="form-group"><label class="form-label">Caravana SENASA</label><input class="form-input" type="text" id="d-new-caravana" placeholder="AR000000000" style="font-family:var(--font-mono)"></div>
             <div class="row2">
-              <div class="form-group"><label class="form-label">Sexo</label><select class="form-input" id="d-new-sexo"><option value="">Seleccionar...</option><option value="hembra">Hembra</option><option value="macho">Macho</option></select></div>
+              <div class="form-group"><label class="form-label">Sexo</label><select class="form-input" id="d-new-sexo" onchange="document.getElementById('d-new-toro-group').style.display=this.value==='macho'?'block':'none'"><option value="">Seleccionar...</option><option value="hembra">Hembra</option><option value="macho">Macho</option></select></div>
               <div class="form-group"><label class="form-label">Raza</label><input class="form-input" type="text" id="d-new-raza" placeholder="Angus..."></div>
             </div>
             <div class="row2">
@@ -410,6 +415,7 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
               <div class="form-group"><label class="form-label">Peso al nacer (kg)</label><input class="form-input" type="number" id="d-new-peso" placeholder="0"></div>
             </div>
             <div class="form-group"><label class="form-label">Cuadro</label><select class="form-input" id="d-new-cuadro"><option value="">Sin asignar</option></select></div>
+            <div class="form-group" id="d-new-toro-group" style="display:none"><label class="form-label">¿Es toro reproductor?</label><select class="form-input" id="d-new-cat"><option value="">No (novillo por edad)</option><option value="toro">Sí, es toro reproductor</option></select></div>
             <div class="form-group"><label class="form-label">Observaciones</label><textarea class="form-input" id="d-new-observaciones" placeholder="Notas, antecedentes, observaciones..."></textarea></div>
             <button class="btn btn-primary" onclick="guardarAnimal('d')" style="margin-top:4px">Guardar animal</button>
             <div id="d-nuevo-msg" style="margin-top:10px;font-size:13px;text-align:center"></div>
@@ -436,13 +442,14 @@ if ('serviceWorker' in navigator) {
 
 // ========== BASE DE DATOS LOCAL (IndexedDB via Dexie) ==========
 const db = new Dexie('CampoGanaderoDB');
-db.version(1).stores({
+db.version(2).stores({
   animales: 'id, caravana_senasa, sexo, estado, cuadro_id',
   cuadros: 'id, nombre',
   pesajes: 'id, animal_id, fecha',
   sanidad: 'id, animal_id, tipo, fecha, fecha_vencimiento',
   pariciones: 'id, madre_id, cria_id, fecha_parto',
   servicios: 'id, toro_id, cuadro_id',
+  notas: 'id, fecha',
   pending_ops: '++id, timestamp, type, table, data'
 });
 
@@ -478,13 +485,14 @@ async function fullSync() {
   if (!isOnline) return;
   isSyncing = true; updateStatusUI();
   try {
-    const [a,c,p,s,pa,sv] = await Promise.all([
+    const [a,c,p,s,pa,sv,nt] = await Promise.all([
       sb.from('animales').select('*'),
       sb.from('cuadros').select('*'),
       sb.from('pesajes').select('*'),
       sb.from('sanidad').select('*'),
       sb.from('pariciones').select('*'),
-      sb.from('servicios').select('*')
+      sb.from('servicios').select('*'),
+      sb.from('notas').select('*').order('created_at',{ascending:false})
     ]);
     if (a.data) { await db.animales.clear(); await db.animales.bulkPut(a.data); }
     if (c.data) { await db.cuadros.clear(); await db.cuadros.bulkPut(c.data); }
@@ -492,6 +500,7 @@ async function fullSync() {
     if (s.data) { await db.sanidad.clear(); await db.sanidad.bulkPut(s.data); }
     if (pa.data) { await db.pariciones.clear(); await db.pariciones.bulkPut(pa.data); }
     if (sv.data) { await db.servicios.clear(); await db.servicios.bulkPut(sv.data); }
+    if (nt.data) { await db.notas.clear(); await db.notas.bulkPut(nt.data); }
   } catch(e) { console.log('Sync error:', e); }
   isSyncing = false; updateStatusUI();
 }
@@ -615,7 +624,7 @@ async function dbDelete(table, id) {
   }
 }
 
-let allAnimales=[],allSanidad=[],allPariciones=[],allCuadros=[],allPesajes=[],allServicios=[];
+let allAnimales=[],allSanidad=[],allPariciones=[],allCuadros=[],allPesajes=[],allServicios=[],allNotas=[];
 let mapaM=null, mapaD=null, mapaMLayer=null, mapaDLayer=null;
 let mFiltroAnimal='todos',mFiltroSanidad='todos',mPrevScreen='dashboard';
 
@@ -643,14 +652,16 @@ const labelTipo=(t)=>{const m={brucelosis:'Brucelosis',saguaype:'Saguaype',antip
 async function loadAll(){
   if (isOnline) await fullSync();
   
-  const [animales, cuadros, pesajes, sanidad, pariciones, servicios] = await Promise.all([
+  const [animales, cuadros, pesajes, sanidad, pariciones, servicios, notas] = await Promise.all([
     db.animales.toArray(),
     db.cuadros.toArray(),
     db.pesajes.orderBy('fecha').reverse().toArray(),
     db.sanidad.orderBy('fecha').reverse().toArray(),
     db.pariciones.orderBy('fecha_parto').reverse().toArray(),
-    db.servicios.toArray()
+    db.servicios.toArray(),
+    db.notas.orderBy('fecha').reverse().toArray().catch(()=>[])
   ]);
+  allNotas = notas || [];
   
   const cuadrosMap = {};
   cuadros.forEach(c => cuadrosMap[c.id] = c);
@@ -702,10 +713,36 @@ async function loadAll(){
   document.getElementById('d-alertas').innerHTML=ah.replace(/class="alert /g,'class="d-alert ').replace(/class="alert-title"/g,'class="d-alert-title"').replace(/class="alert-sub"/g,'class="d-alert-sub"').replace(/alert-r/g,'d-alert-r').replace(/alert-a/g,'d-alert-a').replace(/alert-b/g,'d-alert-b');
   
   let ch='',dch='';
-  const cuadrosConAnimales=allCuadros.map(c=>({...c,cnt:allAnimales.filter(a=>a.cuadro_id===c.id).length})).filter(c=>c.cnt>0).sort((a,b)=>b.cnt-a.cnt);
-  cuadrosConAnimales.forEach(c=>{
-    ch+=`<div class="list-item"><div class="avatar av-c">${c.nombre.charAt(0)}</div><div><div class="item-name">${c.nombre}</div><div class="item-sub">${c.hectareas||'—'} ha</div></div><div class="item-right"><div style="font-size:13px;font-weight:500">${c.cnt}</div><div class="item-meta">animales</div></div></div>`;
-    dch+=`<div class="detail-row"><span class="detail-key">${c.nombre}</span><span class="detail-val">${c.cnt} animales · ${c.hectareas||'—'} ha</span></div>`;
+  const cuadrosConAnimales=allCuadros.map(c=>{
+    const animales=allAnimales.filter(a=>a.cuadro_id===c.id);
+    const cats={ternera:0,ternero:0,vaquillona:0,vaca:0,novillito:0,novillo:0,toro:0};
+    animales.forEach(a=>{const cat=calcCategoria(a);if(cats[cat]!==undefined)cats[cat]++;});
+    return {...c,cnt:animales.length,cats};
+  }).filter(c=>c.cnt>0).sort((a,b)=>b.cnt-a.cnt);
+
+  const renderBreakdown=(cats)=>{
+    const labels={vaca:'vacas',vaquillona:'vaquillonas',ternera:'terneras',ternero:'terneros',novillito:'novillitos',novillo:'novillos',toro:'toros'};
+    return Object.entries(cats).filter(([k,v])=>v>0).map(([k,v])=>`<span style="display:inline-block;margin-right:12px;font-size:12px"><span style="font-weight:500">${v}</span> <span style="color:var(--text2)">${labels[k]}</span></span>`).join('');
+  };
+
+  cuadrosConAnimales.forEach((c,i)=>{
+    const bd=renderBreakdown(c.cats);
+    ch+=`<div style="border-bottom:1px solid var(--border)">
+      <div onclick="toggleCuadro('m-c-${i}')" style="display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer">
+        <div class="avatar av-c">${c.nombre.charAt(0)}</div>
+        <div style="flex:1"><div class="item-name" style="font-family:var(--font);text-transform:none">${c.nombre}</div><div class="item-sub">${c.hectareas||'—'} ha</div></div>
+        <div style="text-align:right"><div style="font-size:13px;font-weight:500">${c.cnt}</div><div class="item-meta">animales</div></div>
+        <span id="m-c-${i}-arr" style="color:var(--text3);font-size:14px;margin-left:4px;transition:transform 0.2s">▸</span>
+      </div>
+      <div id="m-c-${i}" style="display:none;padding:0 0 12px 50px;line-height:1.9">${bd}</div>
+    </div>`;
+    dch+=`<div style="border-bottom:1px solid var(--border)">
+      <div onclick="toggleCuadro('d-c-${i}')" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;cursor:pointer;font-size:13px">
+        <span><span id="d-c-${i}-arr" style="color:var(--text3);margin-right:8px;display:inline-block;transition:transform 0.2s">▸</span>${c.nombre}</span>
+        <span class="detail-val">${c.cnt} animales · ${c.hectareas||'—'} ha</span>
+      </div>
+      <div id="d-c-${i}" style="display:none;padding:4px 0 12px 20px;line-height:1.9">${bd}</div>
+    </div>`;
   });
   document.getElementById('m-cuadros').innerHTML=ch||'<div class="empty">Ningún cuadro con animales</div>';
   document.getElementById('d-cuadros').innerHTML=dch||'<div class="empty">Ningún cuadro con animales</div>';
@@ -726,7 +763,7 @@ async function loadAll(){
   document.getElementById('m-categorias').innerHTML=mCatH;
   document.getElementById('d-categorias').innerHTML=dCatH;
   
-  mRenderAnimales();dRenderAnimales();mRenderSanidad();dRenderSanidad();dRenderPariciones();dRenderCuadros();dRenderPesajes();dRenderServicios();
+  mRenderAnimales();dRenderAnimales();mRenderSanidad();dRenderSanidad();dRenderPariciones();dRenderCuadros();dRenderPesajes();dRenderServicios();renderNotas();
   llenarSelects();
   await updatePendingCount();
 }
@@ -858,7 +895,7 @@ async function guardarAnimal(ctx){
   const msg=document.getElementById(ctx+'-nuevo-msg');
   if(!caravana||!sexo){msg.textContent='Caravana y sexo son obligatorios';msg.className='msg-err';return;}
   try {
-    await dbInsert('animales', {caravana_senasa:caravana,sexo,raza:g('raza')||null,fecha_nacimiento:g('fecha')||null,peso_nacimiento:g('peso')?parseFloat(g('peso')):null,cuadro_id:g('cuadro')||null,observaciones:g('observaciones')||null,estado:'activo'});
+    await dbInsert('animales', {caravana_senasa:caravana,sexo,raza:g('raza')||null,fecha_nacimiento:g('fecha')||null,peso_nacimiento:g('peso')?parseFloat(g('peso')):null,cuadro_id:g('cuadro')||null,categoria_manual:(sexo==='macho'&&g('cat'))?g('cat'):null,observaciones:g('observaciones')||null,estado:'activo'});
     msg.textContent=isOnline?'Animal guardado':'Animal guardado (offline — se sincroniza al reconectar)';msg.className='msg-ok';
     await loadAll();
     setTimeout(()=>ctx==='m'?mShowScreen('animales'):dShowScreen('animales'),1000);
@@ -1158,7 +1195,7 @@ function abrirModalEditarAnimal(id){
     </div>
     <div class="form-group"><label class="form-label">Fecha nacimiento</label><input class="form-input" type="date" id="mod-fecha" value="${a.fecha_nacimiento||''}"></div>
     <div class="form-group"><label class="form-label">Cuadro</label><select class="form-input" id="mod-cuadro"><option value="">Sin asignar</option>${allCuadros.map(c=>`<option value="${c.id}" ${a.cuadro_id===c.id?'selected':''}>${c.nombre}</option>`).join('')}</select></div>
-    <div class="form-group"><label class="form-label">Categoría especial (machos)</label><select class="form-input" id="mod-cat"><option value="">Automática por edad</option><option value="toro" ${a.categoria_manual==='toro'?'selected':''}>Toro (reproductor)</option></select><div style="font-size:11px;color:var(--text3);margin-top:4px">Por defecto, los machos > 18 meses se consideran novillos. Marcá "Toro" si es reproductor.</div></div>
+    ${a.sexo==='macho'?`<div class="form-group"><label class="form-label">¿Es toro reproductor?</label><select class="form-input" id="mod-cat"><option value="" ${!a.categoria_manual?'selected':''}>No (novillo por edad)</option><option value="toro" ${a.categoria_manual==='toro'?'selected':''}>Sí, es toro reproductor</option></select><div style="font-size:11px;color:var(--text3);margin-top:4px">Por defecto, los machos > 18 meses se consideran novillos.</div></div>`:'<input type="hidden" id="mod-cat" value="">'}
     <div class="form-group"><label class="form-label">Estado</label><select class="form-input" id="mod-estado"><option value="activo" ${a.estado==='activo'?'selected':''}>Activo</option><option value="vendido" ${a.estado==='vendido'?'selected':''}>Vendido</option><option value="muerto" ${a.estado==='muerto'?'selected':''}>Muerto</option></select></div>
     <div class="form-group"><label class="form-label">Observaciones</label><textarea class="form-input" id="mod-observaciones" placeholder="Notas, antecedentes, observaciones...">${a.observaciones||''}</textarea></div>
     <button class="btn btn-primary" onclick="guardarEdicionAnimal('${id}')">Guardar cambios</button>
@@ -1266,6 +1303,69 @@ async function guardarAsignacion(){
     await loadAll();
     setTimeout(closeModal,1000);
   } catch(e) { msg.textContent='Error: '+e.message; msg.className='msg-err'; }
+}
+
+function fmtFecha(f){if(!f)return'';const d=new Date(f);return d.toLocaleDateString('es-AR',{day:'2-digit',month:'short'});}
+
+function toggleCuadro(id){
+  const el=document.getElementById(id);
+  const arr=document.getElementById(id+'-arr');
+  if(!el)return;
+  const abierto=el.style.display!=='none';
+  el.style.display=abierto?'none':'block';
+  if(arr)arr.style.transform=abierto?'rotate(0deg)':'rotate(90deg)';
+}
+
+function renderNotas(){
+  if(!allNotas||!allNotas.length){
+    const vacio='<div class="empty" style="padding:12px 0">Sin observaciones</div>';
+    const m=document.getElementById('m-notas');if(m)m.innerHTML=vacio;
+    const d=document.getElementById('d-notas');if(d)d.innerHTML=vacio;
+    return;
+  }
+  let mh='',dh='';
+  allNotas.slice(0,10).forEach(n=>{
+    const texto=(n.contenido||'').replace(/</g,'&lt;');
+    const fecha=fmtFecha(n.fecha||n.created_at);
+    mh+=`<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><div style="font-size:13px;line-height:1.5;white-space:pre-wrap">${texto}</div><div style="font-size:10px;color:var(--text3);margin-top:4px;font-family:var(--font-mono)">${fecha}</div></div><button class="btn-add" style="font-size:10px;padding:3px 7px" onclick="eliminarNota('${n.id}')">×</button></div>`;
+    dh+=`<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start"><div style="flex:1"><div style="font-size:13px;line-height:1.5;white-space:pre-wrap">${texto}</div><div style="font-size:10px;color:var(--text3);margin-top:4px;font-family:var(--font-mono)">${fecha}</div></div><button class="btn-add" style="font-size:10px;padding:3px 7px" onclick="eliminarNota('${n.id}')">Eliminar</button></div>`;
+  });
+  const m=document.getElementById('m-notas');if(m)m.innerHTML=mh;
+  const d=document.getElementById('d-notas');if(d)d.innerHTML=dh;
+}
+
+function abrirModalNota(){
+  const hoy=new Date().toISOString().split('T')[0];
+  openModal(`
+    <div class="modal-title">Nueva observación</div>
+    <div class="form-group"><label class="form-label">Fecha</label><input class="form-input" type="date" id="mod-nota-fecha" value="${hoy}"></div>
+    <div class="form-group"><label class="form-label">Observación</label><textarea class="form-input" id="mod-nota-contenido" placeholder="Anotá lo que pasó, recordatorios, pendientes..." style="min-height:100px" autofocus></textarea></div>
+    <button class="btn btn-primary" onclick="guardarNota()">Guardar observación</button>
+    <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+    <div id="mod-msg" style="margin-top:10px;font-size:13px;text-align:center"></div>
+  `);
+  setTimeout(()=>document.getElementById('mod-nota-contenido')?.focus(),100);
+}
+
+async function guardarNota(){
+  const msg=document.getElementById('mod-msg');
+  const contenido=document.getElementById('mod-nota-contenido').value.trim();
+  const fecha=document.getElementById('mod-nota-fecha').value;
+  if(!contenido){msg.textContent='Escribí la observación';msg.className='msg-err';return;}
+  try {
+    await dbInsert('notas',{contenido,fecha:fecha||null});
+    msg.textContent=isOnline?'Observación guardada':'Guardada (offline)';msg.className='msg-ok';
+    await loadAll();
+    setTimeout(closeModal,700);
+  } catch(e) { msg.textContent='Error: '+e.message; msg.className='msg-err'; }
+}
+
+async function eliminarNota(id){
+  if(!confirm('¿Eliminar esta observación?'))return;
+  try {
+    await dbDelete('notas',id);
+    await loadAll();
+  } catch(e) { alert('Error: '+e.message); }
 }
 
 function colorCuadro(cantidad){
