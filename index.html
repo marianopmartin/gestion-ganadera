@@ -252,6 +252,7 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
       </div>
     </div>
     <div id="m-screen-detalle" class="screen"><div class="section" style="padding-top:16px"><div id="m-detalle-content"><div class="loading">Cargando...</div></div></div></div>
+    <div id="m-screen-cuadro" class="screen"><div class="section" style="padding-top:16px"><div id="m-cuadro-content"><div class="loading">Cargando...</div></div></div></div>
     <div id="m-screen-mapa" class="screen">
       <div style="padding:12px 16px 0"><div style="font-size:11px;color:var(--text2);margin-bottom:8px">Tocá un cuadro para ver cuántos animales tiene</div></div>
       <div id="m-mapa-container" style="height:calc(100vh - 220px);width:100%;background:var(--bg2);border-radius:0"></div>
@@ -400,6 +401,7 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
       </div>
 
       <div id="d-screen-detalle" class="d-screen"><div id="d-detalle-content"><div class="loading">Cargando...</div></div></div>
+      <div id="d-screen-cuadro" class="d-screen"><div id="d-cuadro-content"><div class="loading">Cargando...</div></div></div>
 
       <div id="d-screen-mapa" class="d-screen">
         <div id="d-mapa-container" style="height:calc(100vh - 140px);width:100%;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border)"></div>
@@ -738,13 +740,14 @@ async function loadAll(){
         <div style="flex:1"><div class="item-name" style="font-family:var(--font);text-transform:none">${c.nombre}</div><div class="item-sub">${c.hectareas||'—'} ha</div></div>
         <div style="text-align:right"><div style="font-size:13px;font-weight:500">${c.cnt}</div><div class="item-meta">animales</div></div>
         <span id="m-c-${i}-arr" style="color:var(--text3);font-size:14px;margin-left:4px;transition:transform 0.2s">▸</span>
+        <button class="btn-add" onclick="event.stopPropagation();verCuadro('${c.id}','m')" style="font-size:13px;padding:4px 10px">→</button>
       </div>
       <div id="m-c-${i}" style="display:none;padding:0 0 12px 50px;line-height:1.9">${bd}</div>
     </div>`;
     dch+=`<div style="border-bottom:1px solid var(--border)">
       <div onclick="toggleCuadro('d-c-${i}')" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;cursor:pointer;font-size:13px">
         <span><span id="d-c-${i}-arr" style="color:var(--text3);margin-right:8px;display:inline-block;transition:transform 0.2s">▸</span>${c.nombre}</span>
-        <span class="detail-val">${c.cnt} animales · ${c.hectareas||'—'} ha</span>
+        <span style="display:flex;align-items:center;gap:10px"><span class="detail-val">${c.cnt} animales · ${c.hectareas||'—'} ha</span><button class="btn-add" onclick="event.stopPropagation();verCuadro('${c.id}','d')" style="font-size:12px;padding:4px 10px">Ver cuadro →</button></span>
       </div>
       <div id="d-c-${i}" style="display:none;padding:4px 0 12px 20px;line-height:1.9">${bd}</div>
     </div>`;
@@ -882,6 +885,112 @@ async function verAnimal(id,ctx){
   ${a.sexo==='hembra'?`<div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center">Pariciones <button class="btn-add" onclick="abrirModalParicion('${a.id}')">+ Nuevo</button></div>${parh}</div>`:''}
   <button class="btn btn-secondary" onclick="${ctx==='m'?`mShowScreen('${mPrevScreen}')`:`dShowScreen('animales')`}" style="margin-top:4px">← Volver</button>`;
   document.getElementById(ctx==='m'?'m-detalle-content':'d-detalle-content').innerHTML=html;
+}
+
+let mapaMCuadro=null, mapaDCuadro=null;
+
+async function verCuadro(cuadroId, ctx){
+  if(ctx==='m')mShowScreen('cuadro');
+  else dShowScreen('cuadro');
+  const target=document.getElementById(ctx==='m'?'m-cuadro-content':'d-cuadro-content');
+  target.innerHTML='<div class="loading">Cargando...</div>';
+
+  const c=allCuadros.find(x=>x.id===cuadroId);
+  if(!c){target.innerHTML='<div class="empty">Cuadro no encontrado</div>';return;}
+  const animalesCuadro=allAnimales.filter(a=>a.cuadro_id===cuadroId);
+
+  // Categorías
+  const catsDef=['vaca','vaquillona','ternera','ternero','novillito','novillo','toro'];
+  const cats={};
+  catsDef.forEach(k=>cats[k]=0);
+  animalesCuadro.forEach(a=>{const cat=calcCategoria(a);if(cats[cat]!==undefined)cats[cat]++;});
+
+  // Peso promedio del cuadro
+  const pesajesCuadro=allPesajes.filter(p=>animalesCuadro.some(a=>a.id===p.animal_id));
+  const pesosPorAnimal={};
+  pesajesCuadro.forEach(p=>{if(!pesosPorAnimal[p.animal_id]||new Date(p.fecha)>new Date(pesosPorAnimal[p.animal_id].fecha))pesosPorAnimal[p.animal_id]=p;});
+  const pesos=Object.values(pesosPorAnimal).map(p=>p.peso_kg).filter(x=>x);
+  const pesoProm=pesos.length?Math.round(pesos.reduce((s,x)=>s+x,0)/pesos.length):'—';
+
+  // Hembras en servicio en este cuadro
+  const servActivo=allServicios.find(s=>!s.fecha_salida && s.cuadro_id===cuadroId);
+  const enServicio=servActivo?animalesCuadro.filter(a=>a.sexo==='hembra').length:0;
+  const toroActivo=servActivo?allAnimales.find(a=>a.id===servActivo.toro_id):null;
+
+  // Pariciones de madres de este cuadro
+  const paricionesCuadro=allPariciones.filter(p=>animalesCuadro.some(a=>a.id===p.madre_id));
+
+  // Alertas de brucelosis
+  const brucelosisAlerta=allSanidad.filter(s=>s.tipo==='brucelosis'&&s.fecha_vencimiento&&animalesCuadro.some(a=>a.id===s.animal_id)&&Math.ceil((new Date(s.fecha_vencimiento)-new Date())/86400000)<=30);
+
+  const catLabels={vaca:'Vacas',vaquillona:'Vaquillonas',ternera:'Terneras',ternero:'Terneros',novillito:'Novillitos',novillo:'Novillos',toro:'Toros'};
+
+  const catBreakdownHtml=catsDef.filter(k=>cats[k]>0).map(k=>`
+    <div style="background:var(--bg3);border-radius:var(--radius);padding:12px;text-align:center">
+      <div style="font-size:22px;font-weight:300;line-height:1;margin-bottom:4px">${cats[k]}</div>
+      <div style="font-size:11px;color:var(--text2);text-transform:capitalize">${catLabels[k]}</div>
+    </div>`).join('');
+
+  const animalesHtml=animalesCuadro.slice(0,50).map(a=>`
+    <div class="list-item" onclick="verAnimal('${a.id}','${ctx}')" style="padding:10px 0">
+      <div class="avatar ${a.sexo==='hembra'?'av-h':'av-m'}">${a.sexo==='hembra'?'H':'M'}</div>
+      <div><div class="item-name">${a.caravana_senasa}</div><div class="item-sub">${calcCategoria(a)} · ${a.fecha_nacimiento?calcEdad(a.fecha_nacimiento):'—'}</div></div>
+    </div>`).join('');
+
+  const alertasHtml=brucelosisAlerta.length?`<div class="alert alert-r"><div class="alert-title">Brucelosis por vencer</div><div class="alert-sub">${brucelosisAlerta.length} animal${brucelosisAlerta.length>1?'es':''} en menos de 30 días</div></div>`:'';
+
+  const mapaContainerId=ctx==='m'?'m-cuadro-mapa':'d-cuadro-mapa';
+  const alturaMapa=ctx==='m'?'200px':'300px';
+
+  const html=`
+    <div style="padding:8px 0 18px">
+      <div style="font-size:${ctx==='m'?'20':'24'}px;font-weight:500;margin-bottom:4px">${c.nombre}</div>
+      <div style="font-size:12px;color:var(--text2)">${c.hectareas||'—'} ha · ${c.descripcion||''}</div>
+    </div>
+
+    <div class="metrics" style="padding:0 0 4px;grid-template-columns:repeat(${ctx==='m'?'2':'4'},1fr)">
+      <div class="metric"><div class="metric-val">${animalesCuadro.length}</div><div class="metric-label">Animales</div></div>
+      <div class="metric"><div class="metric-val">${paricionesCuadro.length}</div><div class="metric-label">Pariciones</div></div>
+      <div class="metric"><div class="metric-val">${pesoProm}</div><div class="metric-label">Peso prom. kg</div></div>
+      <div class="metric"><div class="metric-val">${enServicio}</div><div class="metric-label">En servicio</div></div>
+    </div>
+
+    ${alertasHtml?`<div class="section-title" style="margin-top:20px">Alertas</div>${alertasHtml}`:''}
+
+    ${catBreakdownHtml?`<div class="section-title" style="margin-top:20px">Composición</div><div style="display:grid;grid-template-columns:repeat(${ctx==='m'?'3':'7'},1fr);gap:8px">${catBreakdownHtml}</div>`:''}
+
+    ${toroActivo?`<div class="section-title" style="margin-top:20px">Servicio activo</div><div class="card"><div class="detail-row"><span class="detail-key">Toro</span><span class="detail-val">${toroActivo.caravana_senasa}</span></div><div class="detail-row"><span class="detail-key">Desde</span><span class="detail-val">${servActivo.fecha_entrada}</span></div></div>`:''}
+
+    ${c.geojson?`<div class="section-title" style="margin-top:20px">Ubicación</div><div id="${mapaContainerId}" style="height:${alturaMapa};width:100%;border-radius:var(--radius);border:1px solid var(--border);background:#0a0a0a"></div>`:''}
+
+    <div class="section-title" style="margin-top:20px;display:flex;justify-content:space-between;align-items:center"><span>Acciones</span></div>
+    <button class="btn btn-secondary" onclick="abrirModalAsignarCuadro()">Mover animales a otro cuadro</button>
+    <button class="btn btn-secondary" onclick="abrirModalSanidadMasiva()" style="margin-top:6px">Medicación masiva</button>
+
+    ${animalesCuadro.length?`<div class="section-title" style="margin-top:20px">Animales (${animalesCuadro.length}${animalesCuadro.length>50?' — primeros 50':''})</div>${animalesHtml}`:''}
+
+    <button class="btn btn-secondary" onclick="${ctx==='m'?"mShowScreen('dashboard')":"dShowScreen('dashboard')"}" style="margin-top:16px">← Volver al dashboard</button>
+  `;
+
+  target.innerHTML=html;
+
+  // Mini mapa si tiene geojson
+  if(c.geojson){
+    setTimeout(()=>{
+      try {
+        const geo=typeof c.geojson==='string'?JSON.parse(c.geojson):c.geojson;
+        const coords=geo.coordinates[0].map(p=>[p[1],p[0]]);
+        // Destruir mapa anterior
+        if(ctx==='m'&&mapaMCuadro){mapaMCuadro.remove();mapaMCuadro=null;}
+        if(ctx==='d'&&mapaDCuadro){mapaDCuadro.remove();mapaDCuadro=null;}
+        const m=L.map(mapaContainerId,{zoomControl:false,attributionControl:false});
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(m);
+        const poly=L.polygon(coords,{color:'#4ade80',weight:2,fillColor:'#4ade80',fillOpacity:0.2}).addTo(m);
+        m.fitBounds(coords,{padding:[15,15]});
+        if(ctx==='m')mapaMCuadro=m;else mapaDCuadro=m;
+      } catch(e){console.log('Error mapa cuadro:',e);}
+    },150);
+  }
 }
 
 async function buscarCaravana(ctx){
@@ -1569,7 +1678,7 @@ function mShowScreen(id){
   document.querySelectorAll('.bar-btn').forEach(b=>b.classList.remove('active'));
   const bar={dashboard:'m-bar-dashboard',animales:'m-bar-animales',lector:'m-bar-lector',sanidad:'m-bar-sanidad',mapa:'m-bar-mapa'};
   if(bar[id])document.getElementById(bar[id])?.classList.add('active');
-  const t={dashboard:'Estancia Cancahuel',animales:'Animales',lector:'Lector BLE',sanidad:'Sanidad',mapa:'Mapa del campo',detalle:'Ficha animal','nuevo-animal':'Nuevo animal'};
+  const t={dashboard:'Estancia Cancahuel',animales:'Animales',lector:'Lector BLE',sanidad:'Sanidad',mapa:'Mapa del campo',detalle:'Ficha animal',cuadro:'Detalle del cuadro','nuevo-animal':'Nuevo animal'};
   document.getElementById('m-topbar-title').textContent=t[id]||'';
   document.getElementById('m-topbar-action').innerHTML=id==='animales'?'<button class="header-action" onclick="mShowScreen(\'nuevo-animal\')">+ Nuevo</button>':'';
   if(id==='lector'){const i=document.getElementById('m-caravana-input');if(i){i.value='';document.getElementById('m-lector-resultado').innerHTML='';setTimeout(()=>i.focus(),150);}}
@@ -1581,7 +1690,7 @@ function dShowScreen(id){
   document.getElementById('d-screen-'+id)?.classList.add('active');
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
   document.getElementById('d-nav-'+id)?.classList.add('active');
-  const t={dashboard:'Dashboard',animales:'Animales',cuadros:'Cuadros',mapa:'Mapa del campo',lector:'Lector BLE',sanidad:'Sanidad',pesajes:'Pesajes',pariciones:'Pariciones',servicios:'Servicios',detalle:'Ficha animal','nuevo-animal':'Nuevo animal'};
+  const t={dashboard:'Dashboard',animales:'Animales',cuadros:'Cuadros',mapa:'Mapa del campo',lector:'Lector BLE',sanidad:'Sanidad',pesajes:'Pesajes',pariciones:'Pariciones',servicios:'Servicios',detalle:'Ficha animal',cuadro:'Detalle del cuadro','nuevo-animal':'Nuevo animal'};
   const s={dashboard:'Resumen del campo',animales:'Todos los animales activos',cuadros:'Potreros del campo',mapa:'Vista satelital con los cuadros',lector:'Escaneá caravanas con el lector BLE',sanidad:'Registros sanitarios',pesajes:'Historial de pesajes',pariciones:'Historial de partos',servicios:'Entrada/salida del toro por cuadro','nuevo-animal':'Registrar un nuevo animal'};
   document.getElementById('d-topbar-title').textContent=t[id]||'';
   document.getElementById('d-topbar-sub').textContent=s[id]||'';
