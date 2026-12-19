@@ -242,10 +242,14 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
       <div class="nav-tabs">
         <button class="tab-btn active" onclick="mFiltrarSanidad('todos',this)">Todos</button>
         <button class="tab-btn" onclick="mFiltrarSanidad('brucelosis',this)">Brucelosis</button>
-        <button class="tab-btn" onclick="mFiltrarSanidad('saguaype',this)">Saguaype</button>
-        <button class="tab-btn" onclick="mFiltrarSanidad('antiparasitario_externo',this)">Antiparasitario ext.</button>
+        <button class="tab-btn" onclick="mFiltrarSanidad('antiparasitario_interno',this)">Antip. interno</button>
+        <button class="tab-btn" onclick="mFiltrarSanidad('antiparasitario_externo',this)">Antip. externo</button>
+        <button class="tab-btn" onclick="mFiltrarSanidad('antiabortivo',this)">Antiabortivo</button>
       </div>
-      <div class="section"><div id="m-sanidad-alertas"></div><div class="section-title">Registros</div><div id="m-sanidad-list"><div class="loading">Cargando...</div></div></div>
+      <div class="section">
+        <button class="btn btn-primary" style="margin:0 0 10px 0;padding:10px;font-size:13px" onclick="abrirModalSanidadMasiva()">+ Medicación masiva</button>
+        <div id="m-sanidad-alertas"></div><div class="section-title">Registros</div><div id="m-sanidad-list"><div class="loading">Cargando...</div></div>
+      </div>
     </div>
     <div id="m-screen-detalle" class="screen"><div class="section" style="padding-top:16px"><div id="m-detalle-content"><div class="loading">Cargando...</div></div></div></div>
     <div id="m-screen-mapa" class="screen">
@@ -354,8 +358,9 @@ textarea.form-input{resize:vertical;min-height:60px;font-family:var(--font);}
 
       <div id="d-screen-sanidad" class="d-screen">
         <div style="display:flex;gap:8px;margin-bottom:20px;align-items:center">
-          <select class="form-input" id="d-filtro-sanidad" onchange="dRenderSanidad()" style="max-width:200px"><option value="todos">Todos los tipos</option><option value="brucelosis">Brucelosis</option><option value="saguaype">Saguaype</option><option value="antiparasitario_externo">Antiparasitario externo</option><option value="vacuna">Vacuna</option></select>
+          <select class="form-input" id="d-filtro-sanidad" onchange="dRenderSanidad()" style="max-width:220px"><option value="todos">Todos los tipos</option><option value="brucelosis">Brucelosis</option><option value="antiparasitario_interno">Antiparasitario interno</option><option value="antiparasitario_externo">Antiparasitario externo</option><option value="antiabortivo">Antiabortivo</option><option value="vacuna">Vacuna</option></select>
           <button class="btn btn-primary btn-sm" onclick="abrirModalSanidad()">+ Registrar sanidad</button>
+          <button class="btn btn-secondary btn-sm" onclick="abrirModalSanidadMasiva()">+ Medicación masiva</button>
         </div>
         <div id="d-sanidad-alertas" style="margin-bottom:16px"></div>
         <div class="d-card" style="padding:0;overflow:hidden">
@@ -647,7 +652,7 @@ const categoriaBadge=(animal)=>{
   return `<span class="badge ${colores[c]||'bb'}">${c}</span>`;
 };
 const badgeSan=v=>{if(!v)return'<span class="badge bb">OK</span>';const d=Math.ceil((new Date(v)-new Date())/86400000);return d<0?'<span class="badge br">Vencido</span>':d<=30?'<span class="badge br">Por vencer</span>':'<span class="badge bg">Vigente</span>';};
-const labelTipo=(t)=>{const m={brucelosis:'Brucelosis',saguaype:'Saguaype',antiparasitario_externo:'Antiparasitario externo',sauaipe:'Saguaype',antipulgas:'Antiparasitario externo',vacuna:'Vacuna',otro:'Otro'};return m[t]||(t?t.charAt(0).toUpperCase()+t.slice(1):'—');};
+const labelTipo=(t)=>{const m={brucelosis:'Brucelosis',antiparasitario_interno:'Antiparasitario interno',antiparasitario_externo:'Antiparasitario externo',antiabortivo:'Antiabortivo',saguaype:'Antiparasitario interno',sauaipe:'Antiparasitario interno',antipulgas:'Antiparasitario externo',vacuna:'Vacuna',otro:'Otro'};return m[t]||(t?t.charAt(0).toUpperCase()+t.slice(1):'—');};
 
 async function loadAll(){
   if (isOnline) await fullSync();
@@ -870,8 +875,9 @@ async function verAnimal(id,ctx){
   <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center">Sanidad <button class="btn-add" onclick="abrirModalSanidad('${a.id}')">+ Nuevo</button></div>
     <div class="detail-row"><span class="detail-key">Brucelosis</span>${bruc?badgeSan(bruc.fecha_vencimiento):'<span class="badge ba">Sin registro</span>'}</div>
     ${bruc?`<div class="detail-row"><span class="detail-key">Vence</span><span class="detail-val">${bruc.fecha_vencimiento}</span></div>`:''}
-    <div class="detail-row"><span class="detail-key">Saguaype</span>${san?.find(s=>s.tipo==='saguaype')?'<span class="badge bg">OK</span>':'<span class="badge ba">Pendiente</span>'}</div>
-    <div class="detail-row"><span class="detail-key">Antiparasitario ext.</span>${san?.find(s=>s.tipo==='antiparasitario_externo')?'<span class="badge bg">OK</span>':'<span class="badge ba">Pendiente</span>'}</div>
+    <div class="detail-row"><span class="detail-key">Antiparasitario interno</span>${san?.find(s=>['antiparasitario_interno','saguaype','sauaipe'].includes(s.tipo))?'<span class="badge bg">OK</span>':'<span class="badge ba">Pendiente</span>'}</div>
+    <div class="detail-row"><span class="detail-key">Antiparasitario externo</span>${san?.find(s=>['antiparasitario_externo','antipulgas'].includes(s.tipo))?'<span class="badge bg">OK</span>':'<span class="badge ba">Pendiente</span>'}</div>
+    <div class="detail-row"><span class="detail-key">Antiabortivo</span>${san?.find(s=>s.tipo==='antiabortivo')?'<span class="badge bg">OK</span>':'<span class="badge ba">Pendiente</span>'}</div>
   </div>
   ${a.sexo==='hembra'?`<div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center">Pariciones <button class="btn-add" onclick="abrirModalParicion('${a.id}')">+ Nuevo</button></div>${parh}</div>`:''}
   <button class="btn btn-secondary" onclick="${ctx==='m'?`mShowScreen('${mPrevScreen}')`:`dShowScreen('animales')`}" style="margin-top:4px">← Volver</button>`;
@@ -972,7 +978,7 @@ function abrirModalSanidad(animalId){
     <div class="modal-title">Registrar sanidad</div>
     <div class="form-group"><label class="form-label">Animal</label><select class="form-input" id="mod-animal"><option value="">Seleccionar...</option>${opcionesAnimales(animalId)}</select></div>
     <div class="row2">
-      <div class="form-group"><label class="form-label">Tipo</label><select class="form-input" id="mod-tipo"><option value="">Seleccionar...</option><option value="brucelosis">Brucelosis</option><option value="saguaype">Saguaype</option><option value="antiparasitario_externo">Antiparasitario externo</option><option value="vacuna">Vacuna</option><option value="otro">Otro</option></select></div>
+      <div class="form-group"><label class="form-label">Tipo</label><select class="form-input" id="mod-tipo"><option value="">Seleccionar...</option><option value="brucelosis">Brucelosis</option><option value="antiparasitario_interno">Antiparasitario interno</option><option value="antiparasitario_externo">Antiparasitario externo</option><option value="antiabortivo">Antiabortivo</option><option value="vacuna">Vacuna</option><option value="otro">Otro</option></select></div>
       <div class="form-group"><label class="form-label">Fecha</label><input class="form-input" type="date" id="mod-fecha" value="${hoy}"></div>
     </div>
     <div class="form-group"><label class="form-label">Producto</label><input class="form-input" type="text" id="mod-producto" placeholder="Nombre del producto"></div>
@@ -1006,6 +1012,112 @@ async function guardarSanidad(){
     msg.textContent=isOnline?'Sanidad guardada':'Sanidad guardada (offline)';msg.className='msg-ok';
     await loadAll();
     setTimeout(closeModal,800);
+  } catch(e) { msg.textContent='Error: '+e.message; msg.className='msg-err'; }
+}
+
+// ============ MEDICACIÓN MASIVA ============
+function abrirModalSanidadMasiva(){
+  const hoy=new Date().toISOString().split('T')[0];
+  openModal(`
+    <div class="modal-title">Medicación masiva</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:14px">Aplicá un tratamiento a varios animales a la vez</div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Tipo</label><select class="form-input" id="mm-tipo"><option value="">Seleccionar...</option><option value="brucelosis">Brucelosis</option><option value="antiparasitario_interno">Antiparasitario interno</option><option value="antiparasitario_externo">Antiparasitario externo</option><option value="antiabortivo">Antiabortivo</option><option value="vacuna">Vacuna</option><option value="otro">Otro</option></select></div>
+      <div class="form-group"><label class="form-label">Fecha</label><input class="form-input" type="date" id="mm-fecha" value="${hoy}"></div>
+    </div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Producto</label><input class="form-input" type="text" id="mm-producto" placeholder="Nombre del producto"></div>
+      <div class="form-group"><label class="form-label">Lote</label><input class="form-input" type="text" id="mm-lote"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Vencimiento del tratamiento</label><input class="form-input" type="date" id="mm-venc"></div>
+    <div class="form-group"><label class="form-label">Observaciones</label><textarea class="form-input" id="mm-obs" style="min-height:50px"></textarea></div>
+
+    <div style="border-top:1px solid var(--border);margin:16px 0 14px;padding-top:14px">
+      <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:10px">Seleccionar animales</div>
+      <div class="row2">
+        <div class="form-group"><label class="form-label">Cuadro</label><select class="form-input" id="mm-cuadro" onchange="filtrarMedicacionMasiva()">
+          <option value="todos">Todos los cuadros</option>
+          <option value="sin">Sin cuadro</option>
+          ${allCuadros.map(c=>{const n=allAnimales.filter(a=>a.cuadro_id===c.id).length;return `<option value="${c.id}">${c.nombre} (${n})</option>`;}).join('')}
+        </select></div>
+        <div class="form-group"><label class="form-label">Categoría</label><select class="form-input" id="mm-cat" onchange="filtrarMedicacionMasiva()">
+          <option value="todos">Todas</option>
+          <option value="hembra">Hembras</option>
+          <option value="macho">Machos</option>
+          <option value="vaca">Vacas</option>
+          <option value="vaquillona">Vaquillonas</option>
+          <option value="ternera">Terneras</option>
+          <option value="ternero">Terneros</option>
+          <option value="novillito">Novillitos</option>
+          <option value="novillo">Novillos</option>
+          <option value="toro">Toros</option>
+        </select></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-size:12px;color:var(--text2)"><span id="mm-count">0</span> de <span id="mm-total">0</span> seleccionados</div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-add" onclick="toggleTodosMM(true)">Todos</button>
+          <button class="btn-add" onclick="toggleTodosMM(false)">Ninguno</button>
+        </div>
+      </div>
+      <div style="max-height:250px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);padding:10px;margin-bottom:14px" id="mm-lista"></div>
+    </div>
+
+    <button class="btn btn-primary" onclick="guardarSanidadMasiva()">Aplicar a seleccionados</button>
+    <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+    <div id="mod-msg" style="margin-top:10px;font-size:13px;text-align:center"></div>
+  `);
+  filtrarMedicacionMasiva();
+}
+
+function filtrarMedicacionMasiva(){
+  const cuadro=document.getElementById('mm-cuadro').value;
+  const cat=document.getElementById('mm-cat').value;
+  let l=allAnimales;
+  if(cuadro==='sin')l=l.filter(a=>!a.cuadro_id);
+  else if(cuadro!=='todos')l=l.filter(a=>a.cuadro_id===cuadro);
+  if(cat==='hembra'||cat==='macho')l=l.filter(a=>a.sexo===cat);
+  else if(cat!=='todos')l=l.filter(a=>calcCategoria(a)===cat);
+  const html=l.length?l.map(a=>`<label style="display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer;border-bottom:1px solid var(--border)"><input type="checkbox" class="mm-check" value="${a.id}" onchange="actualizarCountMM()" checked><span class="mono" style="font-size:12px">${a.caravana_senasa}</span><span style="font-size:11px;color:var(--text2);margin-left:auto">${calcCategoria(a)} · ${a.cuadros?.nombre||'sin cuadro'}</span></label>`).join(''):'<div class="empty">Sin animales en este filtro</div>';
+  document.getElementById('mm-lista').innerHTML=html;
+  document.getElementById('mm-total').textContent=l.length;
+  actualizarCountMM();
+}
+
+function toggleTodosMM(estado){
+  document.querySelectorAll('.mm-check').forEach(c=>c.checked=estado);
+  actualizarCountMM();
+}
+
+function actualizarCountMM(){
+  const n=document.querySelectorAll('.mm-check:checked').length;
+  document.getElementById('mm-count').textContent=n;
+}
+
+async function guardarSanidadMasiva(){
+  const msg=document.getElementById('mod-msg');
+  const tipo=document.getElementById('mm-tipo').value;
+  const fecha=document.getElementById('mm-fecha').value;
+  if(!tipo||!fecha){msg.textContent='Tipo y fecha son obligatorios';msg.className='msg-err';return;}
+  const ids=Array.from(document.querySelectorAll('.mm-check:checked')).map(c=>c.value);
+  if(!ids.length){msg.textContent='Seleccioná al menos un animal';msg.className='msg-err';return;}
+
+  const data={
+    tipo,fecha,
+    producto:document.getElementById('mm-producto').value||null,
+    fecha_vencimiento:document.getElementById('mm-venc').value||null,
+    lote:document.getElementById('mm-lote').value||null,
+    observaciones:document.getElementById('mm-obs').value||null
+  };
+
+  msg.textContent=`Guardando ${ids.length} registros...`;msg.className='';
+  try {
+    for (const animal_id of ids) {
+      await dbInsert('sanidad', {...data, animal_id});
+    }
+    msg.textContent=`${ids.length} registros de ${labelTipo(tipo)} aplicados${isOnline?'':' (offline)'}`;msg.className='msg-ok';
+    await loadAll();
+    setTimeout(closeModal,1200);
   } catch(e) { msg.textContent='Error: '+e.message; msg.className='msg-err'; }
 }
 
